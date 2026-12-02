@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3 December, for my love</title>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Bricolage+Grotesque:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f9dfe4;--ink:#3a1022;--accent:#c4143c;--gold:#e0a82e;--card:#fff3f5;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2a0f1b;--ink:#ffe9ee;--card:#3a1626;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#2a0f1b;--ink:#ffe9ee;--card:#3a1626;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',system-ui,sans-serif;min-height:100vh}
+main{max-width:1000px;margin:0 auto;padding:24px 20px 40px;display:grid;gap:20px}
+h1{font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:clamp(2.4rem,9vw,5rem);line-height:.95;margin:0}
+.date{font-family:'Young Serif',Georgia,serif;color:var(--accent);font-size:1.3rem;margin:0 0 8px}
+p.lead{max-width:46ch;font-size:1.05rem;line-height:1.5;margin:12px 0 0}
+#stage{position:relative;height:min(62vh,520px);border-radius:28px;background:var(--card);overflow:hidden;touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+canvas{display:block;width:100%;height:100%}
+.h{position:absolute;bottom:-30px;color:var(--accent);pointer-events:none;opacity:0;animation:rise linear infinite}
+@keyframes rise{0%{transform:translateY(0) scale(.7);opacity:0}15%{opacity:.7}100%{transform:translateY(-560px) scale(1.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.h{display:none}}
+#song{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:220px;height:124px;border-radius:14px;overflow:hidden;border:2px solid var(--accent);background:#000;z-index:5;display:none}
+#song iframe{width:100%;height:100%;border:0}
+.mus{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.mus a.yt{font-weight:600;padding:12px 22px;border-radius:14px;background:var(--accent);color:#fff;text-decoration:none}
+.mus a.yt:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hint{position:absolute;left:16px;bottom:12px;font-size:.85rem;opacity:.7}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid var(--card);outline:2px solid transparent;cursor:pointer;padding:0}
+.sw[aria-pressed="true"]{outline-color:var(--ink)}
+.sw:focus-visible{outline-color:var(--accent)}
+.msg{display:flex;gap:10px;flex-wrap:wrap}
+input{font:inherit;padding:12px 16px;border-radius:14px;border:2px solid var(--ink);background:var(--card);color:var(--ink);flex:1;min-width:180px}
+button.go{font:inherit;font-weight:600;padding:12px 22px;border-radius:14px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+button.go:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="date">3 December, our little forever</p>
+<h1>Wrapped in my love,<br>just for you</h1>
+<p class="lead">Every stitch holds a wish: that you are always warm, always smiling, and always sure that you are loved. Turn it slowly, choose your colour, and write the name that owns my heart.</p>
+</header>
+<div id="stage" aria-label="3D sweater, drag to rotate"><div class="hint">Turn it slowly, the way I think of you</div></div>
+<div class="row" role="group" aria-label="Sweater colour">
+<button class="sw" data-c="#b3243b" style="background:#b3243b" aria-label="Cranberry" aria-pressed="true"></button>
+<button class="sw" data-c="#1f5c4a" style="background:#1f5c4a" aria-label="Pine" aria-pressed="false"></button>
+<button class="sw" data-c="#2c3e75" style="background:#2c3e75" aria-label="Night blue" aria-pressed="false"></button>
+<button class="sw" data-c="#e0a82e" style="background:#e0a82e" aria-label="Mustard" aria-pressed="false"></button>
+</div>
+<div class="mus"><a class="yt" href="https://www.youtube.com/watch?v=GPUg7n8-M6o" target="_blank" rel="noopener">♫ Open on YouTube</a></div>
+<div class="msg">
+<input id="to" maxlength="18" placeholder="The name that owns my heart" aria-label="Name on the gift tag">
+<button class="go" id="setTag">Write it on the tag</button>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+var stage=document.getElementById('stage');
+var scene=new THREE.Scene();
+var cam=new THREE.PerspectiveCamera(38,1,0.1,50);cam.position.set(0,0.2,7.2);
+var rd=new THREE.WebGLRenderer({antialias:true,alpha:true});
+rd.setPixelRatio(Math.min(devicePixelRatio,2));stage.insertBefore(rd.domElement,stage.firstChild);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8899aa,0.9));
+var dl=new THREE.DirectionalLight(0xffffff,0.8);dl.position.set(3,4,5);scene.add(dl);
+
+var color='#b3243b';
+function mk(w,h){var c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+function stitches(x,w,h){var s=8;x.lineCap='round';
+for(var yy=0;yy<h;yy+=s){for(var xx=0;xx<w;xx+=s){
+x.strokeStyle='rgba(0,0,0,.30)';x.lineWidth=2.2;x.beginPath();x.moveTo(xx+1,yy+1);x.lineTo(xx+s/2,yy+s-1);x.lineTo(xx+s-1,yy+1);x.stroke();
+x.strokeStyle='rgba(255,255,255,.22)';x.lineWidth=1.2;x.beginPath();x.moveTo(xx+2,yy+1);x.lineTo(xx+s/2+1,yy+s-2);x.lineTo(xx+s-2,yy+1);x.stroke();}}}
+function heart(x,cx,cy,r){x.beginPath();x.moveTo(cx,cy+r);x.bezierCurveTo(cx-r*1.4,cy-r*0.1,cx-r*0.6,cy-r*1.1,cx,cy-r*0.4);x.bezierCurveTo(cx+r*0.6,cy-r*1.1,cx+r*1.4,cy-r*0.1,cx,cy+r);x.fill();}
+function bodyTex(c){var cv=mk(1024,512),x=cv.getContext('2d');x.fillStyle=c;x.fillRect(0,0,1024,512);
+x.fillStyle='#f6efe0';x.fillRect(0,176,1024,8);x.fillRect(0,328,1024,8);
+for(var i=0;i<16;i++)heart(x,i*64+32,256,26);
+stitches(x,1024,512);var t=new THREE.CanvasTexture(cv);t.anisotropy=8;return t;}
+function tileTex(c,rx,ry){var cv=mk(64,64),x=cv.getContext('2d');x.fillStyle=c;x.fillRect(0,0,64,64);stitches(x,64,64);
+var t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.center.set(.5,.5);t.rotation=Math.PI/2;t.anisotropy=8;return t;}
+function ribTex(c){var cv=mk(32,32),x=cv.getContext('2d');x.fillStyle=c;x.fillRect(0,0,32,32);
+for(var i=0;i<32;i+=8){x.fillStyle='rgba(0,0,0,.35)';x.fillRect(i+5,0,3,32);x.fillStyle='rgba(255,255,255,.15)';x.fillRect(i,0,2,32);}
+var t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(36,1);t.anisotropy=8;return t;}
+var bodyMat=new THREE.MeshStandardMaterial({roughness:1,bumpScale:2,side:THREE.DoubleSide});
+var sleeveMat=new THREE.MeshStandardMaterial({roughness:1,bumpScale:2});
+var ribMat=new THREE.MeshStandardMaterial({roughness:1,bumpScale:2,side:THREE.DoubleSide});
+function setColor(c){
+var bt=bodyTex(c);bodyMat.map=bt;bodyMat.bumpMap=bt;
+var st=tileTex(c,7,7);sleeveMat.map=st;sleeveMat.bumpMap=st;
+var rt=ribTex(c);ribMat.map=rt;ribMat.bumpMap=rt;
+bodyMat.needsUpdate=sleeveMat.needsUpdate=ribMat.needsUpdate=true;}
+setColor('#b3243b');
+var rim=new THREE.DirectionalLight(0xffd6dd,0.5);rim.position.set(-4,2,-3);scene.add(rim);
+
+var g=new THREE.Group();scene.add(g);
+var pts=[[1.0,-1.05],[1.0,-0.7],[0.97,-0.1],[0.93,0.4],[0.84,0.8],[0.62,1.0],[0.42,1.06]].map(function(p){return new THREE.Vector2(p[0],p[1]);});
+var bg=new THREE.LatheGeometry(pts,96);
+var P=bg.attributes.position;
+for(var i=0;i<P.count;i++){var px=P.getX(i),py=P.getY(i),pz=P.getZ(i);var f=1+0.018*Math.sin(py*13+Math.atan2(pz,px)*4);P.setX(i,px*f);P.setZ(i,pz*f);}
+bg.computeVertexNormals();
+var body=new THREE.Mesh(bg,bodyMat);body.scale.z=0.72;g.add(body);
+var hem=new THREE.Mesh(new THREE.CylinderGeometry(1.03,1.03,0.26,64,1,true),ribMat);hem.position.y=-1.0;hem.scale.z=0.72;g.add(hem);
+var collar=new THREE.Mesh(new THREE.CylinderGeometry(0.44,0.48,0.26,48,1,true),ribMat);collar.position.y=1.1;collar.scale.z=0.72;g.add(collar);
+function sleeve(s){
+var grp=new THREE.Group();
+var cu=new THREE.CatmullRomCurve3([new THREE.Vector3(s*0.8,0.75,0),new THREE.Vector3(s*1.2,0.35,0.05),new THREE.Vector3(s*1.4,-0.3,0.2),new THREE.Vector3(s*1.45,-0.95,0.45)]);
+grp.add(new THREE.Mesh(new THREE.TubeGeometry(cu,40,0.3,24,false),sleeveMat));
+var cap=new THREE.Mesh(new THREE.SphereGeometry(0.3,24,16),sleeveMat);cap.position.copy(cu.getPoint(0));grp.add(cap);
+var tg=cu.getTangent(1);
+var cf=new THREE.Mesh(new THREE.CylinderGeometry(0.315,0.315,0.26,32,1,true),ribMat);
+cf.position.copy(cu.getPoint(1)).addScaledVector(tg,-0.08);
+cf.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tg);grp.add(cf);
+return grp;}
+g.add(sleeve(1));g.add(sleeve(-1));
+
+var tagCv=document.createElement('canvas');tagCv.width=256;tagCv.height=160;
+var tagTex=new THREE.CanvasTexture(tagCv);
+function drawTag(name){
+var x=tagCv.getContext('2d');x.fillStyle='#f6efe0';x.fillRect(0,0,256,160);
+x.strokeStyle='#e0a82e';x.lineWidth=6;x.strokeRect(4,4,248,152);
+x.fillStyle='#1b2a41';x.textAlign='center';
+x.font='bold 30px Georgia,serif';x.fillText('3 December',128,62);
+x.font='24px Georgia,serif';x.fillText(name?('To '+name+' ♥'):'To my heart ♥',128,108);
+tagTex.needsUpdate=true;}
+drawTag('');
+var tag=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.56),new THREE.MeshBasicMaterial({map:tagTex,side:THREE.DoubleSide}));
+tag.position.set(0.3,0.15,0.76);tag.rotation.z=-0.12;g.add(tag);
+var str=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.7,6),new THREE.MeshBasicMaterial({color:0xe0a82e}));
+str.position.set(0.12,0.57,0.74);str.rotation.z=0.5;g.add(str);
+
+function size(){var w=stage.clientWidth,h=stage.clientHeight;rd.setSize(w,h);cam.aspect=w/h;cam.position.z=w/h<0.9?9:7.2;cam.updateProjectionMatrix();}
+size();addEventListener('resize',size);
+
+var drag=false,lx=0,ry=0.4,vy=0;
+var calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+stage.addEventListener('pointerdown',function(e){drag=true;lx=e.clientX;stage.setPointerCapture(e.pointerId);});
+stage.addEventListener('pointerup',function(){drag=false;});
+stage.addEventListener('pointermove',function(e){if(!drag)return;ry+=(e.clientX-lx)*0.01;lx=e.clientX;});
+function loop(){if(!drag&&!calm)ry+=0.006;g.rotation.y=ry;g.position.y=Math.sin(Date.now()/900)*(calm?0:0.05);rd.render(scene,cam);requestAnimationFrame(loop);}
+loop();
+
+for(var i=0;i<14;i++){var h=document.createElement('span');h.className='h';h.textContent='♥';h.setAttribute('aria-hidden','true');h.style.left=(Math.random()*94)+'%';h.style.fontSize=(14+Math.random()*22)+'px';h.style.animationDuration=(6+Math.random()*6)+'s';h.style.animationDelay=(-Math.random()*10)+'s';stage.appendChild(h);}
+var sws=document.querySelectorAll('.sw');
+sws.forEach(function(b){b.addEventListener('click',function(){
+sws.forEach(function(o){o.setAttribute('aria-pressed','false');});b.setAttribute('aria-pressed','true');
+setColor(b.dataset.c);});});
+function upd(){drawTag(document.getElementById('to').value.trim());}
+document.getElementById('setTag').addEventListener('click',upd);
+document.getElementById('to').addEventListener('keydown',function(e){if(e.key==='Enter')upd();});
+})();
+</script>
+</body>
+</html>
